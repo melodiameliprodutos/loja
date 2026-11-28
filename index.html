@@ -363,7 +363,7 @@ header.topo .wrap::before{
 .grade{
   display:grid;
   gap:20px;
-  grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
 }
 .cartao{
   background:var(--cartao);
@@ -387,17 +387,40 @@ header.topo .wrap::before{
   border-color:var(--mel-escuro);
   box-shadow:0 0 0 1px var(--mel), var(--sombra);
 }
+.cartao.contorno-verde{
+  border:5px solid #2d7a46;
+  box-shadow:0 0 0 2px rgba(45,122,70,.22), var(--sombra);
+}
+.cartao.contorno-verde:hover{
+  border-color:#215e35;
+  box-shadow:0 0 0 2px rgba(33,94,53,.3), 0 18px 36px -16px rgba(33,94,53,.42);
+}
+.cartao.contorno-verde.no-carrinho{
+  border-color:#1f8f55;
+  box-shadow:0 0 0 3px rgba(31,143,85,.38), var(--sombra);
+}
 .foto{
   aspect-ratio:1/1;
   position:relative;
   overflow:hidden;
   cursor:pointer;
 }
-.foto img{position:absolute;inset:0;transition:transform .3s ease}
-.cartao:hover .foto img{transform:scale(1.03)}
+.foto .foto-prod{position:absolute;inset:0;transition:transform .3s ease}
+.cartao:hover .foto .foto-prod{transform:scale(1.03)}
 .foto.mel{background:url("img/fundo-mel.jpg") center/cover no-repeat}
-.foto.mel img{width:100%;height:100%;object-fit:contain;padding:8% 0 9%;filter:drop-shadow(0 12px 14px rgba(25,15,5,.42))}
-.foto.foto-cheia img{width:100%;height:100%;object-fit:cover}
+.foto.mel .foto-prod{width:100%;height:100%;object-fit:contain;padding:8% 0 9%;filter:drop-shadow(0 12px 14px rgba(25,15,5,.42))}
+.foto.foto-cheia .foto-prod{width:100%;height:100%;object-fit:cover}
+.foto .selo-organico{
+  position:absolute;
+  right:10px;
+  bottom:10px;
+  width:29%;
+  max-width:104px;
+  height:auto;
+  z-index:2;
+  pointer-events:none;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.32));
+}
 
 .selo-prod{
   align-self:flex-start;
@@ -897,7 +920,19 @@ header.topo .wrap::before{
   place-items:center;
   padding:20px;
 }
-.modal-foto img{max-height:280px;object-fit:contain;border-radius:14px}
+.modal-img-wrap{position:relative;display:inline-block}
+.modal-foto #modal-img{max-height:280px;object-fit:contain;border-radius:14px}
+.selo-organico-modal{
+  position:absolute;
+  right:8px;
+  bottom:8px;
+  width:30%;
+  max-width:86px;
+  height:auto;
+  pointer-events:none;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));
+}
+.selo-organico-modal[hidden]{display:none}
 .modal-info{padding:24px;display:flex;flex-direction:column;gap:10px}
 .modal-info .btn-fechar{position:absolute;top:14px;right:14px}
 
@@ -1109,8 +1144,9 @@ footer strong,.contatos a,.atitudes li{color:var(--tinta)}
 
     <div class="filtros" id="filtros" role="tablist" aria-label="Filtrar produtos">
       <button type="button" class="filtro-btn ativo" data-cat="todos">Todos</button>
+      <button type="button" class="filtro-btn" data-cat="mel-organico">Mel Orgânico</button>
       <button type="button" class="filtro-btn" data-cat="mel">Mel</button>
-      <button type="button" class="filtro-btn" data-cat="propolis">Própolis Verde</button>
+      <button type="button" class="filtro-btn" data-cat="propolis">Própolis</button>
     </div>
 
     <div class="grade" id="grade"></div>
@@ -1252,7 +1288,7 @@ footer strong,.contatos a,.atitudes li{color:var(--tinta)}
 <!-- Modal de detalhes do produto -->
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-hidden="true">
   <div class="modal-card">
-    <div class="modal-foto"><img id="modal-img" src="" alt=""></div>
+    <div class="modal-foto"><div class="modal-img-wrap"><img id="modal-img" src="" alt=""><img id="modal-selo-org" class="selo-organico-modal" src="img/selo-organico.png" alt="Produto Orgânico Brasil" hidden></div></div>
     <div class="modal-info">
       <button type="button" class="btn-fechar" id="fechar-modal" aria-label="Fechar detalhes">×</button>
       <p class="sobre-titulo" id="modal-selo" style="margin-bottom:0"></p>
@@ -1335,11 +1371,12 @@ footer strong,.contatos a,.atitudes li{color:var(--tinta)}
     lista.forEach(function(p){
       var q = carrinho[p.id] || 0;
       var art = document.createElement("article");
-      art.className = "cartao" + (q > 0 ? " no-carrinho" : "");
+      art.className = "cartao" + (p.contorno === "verde" ? " contorno-verde" : "") + (q > 0 ? " no-carrinho" : "");
       art.dataset.id = p.id;
       art.innerHTML =
         '<div class="foto '+(p.fundo==="mel"?"mel":"foto-cheia")+'" data-detalhes="'+p.id+'" title="Ver detalhes">'+
-          '<img src="'+p.foto+'" alt="'+p.nome+'" loading="lazy">'+
+          '<img class="foto-prod" src="'+p.foto+'" alt="'+p.nome+'" loading="lazy">'+
+          (p.organico ? '<img class="selo-organico" src="img/selo-organico.png" alt="Produto Orgânico Brasil">' : '')+
         '</div>'+
         '<div class="corpo">'+
           (p.selo ? '<span class="selo-prod">'+p.selo+'</span>' : '')+
@@ -1446,10 +1483,15 @@ footer strong,.contatos a,.atitudes li{color:var(--tinta)}
   var ESCALA_NOTAS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
   var SIMBOLOS_NOTAS = ["♪","♫","♩","♬"];
   var CONFIG_NOTAS = {
+    "mel-org-280": { qtd: 2, cls: "cor-mel" },
+    "mel-org-500": { qtd: 3, cls: "cor-mel" },
+    "mel-org-1kg": { qtd: 4, cls: "cor-mel" },
     "mel-280": { qtd: 2, cls: "cor-mel" },
     "mel-500": { qtd: 3, cls: "cor-mel" },
     "mel-1kg": { qtd: 4, cls: "cor-mel" },
     "propolis-30": { qtd: 3, cls: "cor-prop" },
+    "extrato-mel-propolis-30": { qtd: 2, cls: "cor-prop" },
+    "composto-roma-gengibre": { qtd: 2, cls: "cor-prop" },
     "combo-imunidade": { qtd: 5, cls: "cor-combo" }
   };
 
@@ -1614,6 +1656,7 @@ footer strong,.contatos a,.atitudes li{color:var(--tinta)}
     modalProdId = id;
     $("modal-img").src = p.foto;
     $("modal-img").alt = p.nome;
+    $("modal-selo-org").hidden = !p.organico;
     $("modal-selo").textContent = p.selo || "Melodia";
     $("modal-titulo").textContent = p.nome;
     $("modal-desc").textContent = p.descricao;
